@@ -173,7 +173,19 @@
         padding: 13px 18px; text-align: left; font-size: 15.5px;
       }
       .country-row:hover, .channel-row:hover { background: #2d2d2d; }
-      .country-row .flag { font-size: 19px; line-height: 1; width: 26px; text-align: center; flex: 0 0 auto; }
+      /* Flag images (not emoji: Windows/Chrome shows flag emoji as plain
+         country-code letters). The code text sits underneath and stays
+         visible if the image ever fails to load. */
+      .flag-img {
+        position: relative; display: inline-grid; place-items: center;
+        width: 20px; height: 15px; flex: 0 0 auto; overflow: hidden;
+        border-radius: 3px; border: 1px solid #4a4a4a; background: #333;
+        color: #cfcfcf; font-size: 8.5px; font-weight: 700; letter-spacing: .03em;
+        line-height: 1; vertical-align: -2px; margin-right: 6px;
+      }
+      .flag-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+      .country-row .flag-img { width: 28px; height: 20px; margin-right: 0; font-size: 10px; }
+      .side-title .flag-img { width: 26px; height: 19px; vertical-align: -3px; font-size: 9.5px; }
       .country-row .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .country-row .chev { color: #777; font-size: 17px; }
       .country-row .count { color: #cfcfcf; background: #303030; border: 1px solid #3d3d3d; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -411,14 +423,23 @@
         if (code === "XK") return "Kosovo";
         try { return (enNames && enNames.of(nameCode(code))) || code; } catch (e) { return code; }
       }
-      function flagEmoji(code) {
-        if (code === "XK") return "🏳️";
-        var c = nameCode(code);
-        return String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65, 0x1F1E6 + c.charCodeAt(1) - 65);
+      /* Flag as an image from flagcdn, never emoji: Windows has no
+         flag-emoji glyphs and renders them as the two country-code
+         letters. A public URL (not a local assets/ file) keeps this
+         single index.html working on its own in any hosting. The code
+         text under the image is the fallback if the image fails. */
+      function flagHtml(code) {
+        var c = String(code || "").toUpperCase();
+        if (!/^[A-Z]{2}$/.test(c)) return "";
+        var file = (c === "UK" || c === "GB") ? "gb" : c.toLowerCase();
+        return '<span class="flag-img" aria-hidden="true"><span>' + c + "</span>" +
+          '<img src="https://flagcdn.com/w40/' + file + '.png" ' +
+          'srcset="https://flagcdn.com/w80/' + file + '.png 2x" ' +
+          'alt="" loading="lazy" onerror="this.remove()"></span>';
       }
 
       var COUNTRIES = CODES.map(function (code) {
-        return { code: code, name: countryName(code), nameEn: countryNameEn(code), flag: flagEmoji(code) };
+        return { code: code, name: countryName(code), nameEn: countryNameEn(code) };
       }).sort(function (a, b) { return a.name.localeCompare(b.name, "pt-BR"); });
 
       /* geojson country name -> playlist code */
@@ -449,7 +470,7 @@
 
       /* ---------------- state ---------------- */
       var view = "countries";           // countries | channels | favorites | category | searchAll
-      var currentCountry = null;        // {code,name,flag}
+      var currentCountry = null;        // {code,name,nameEn}
       var currentCategory = null;       // {slug,label}
       var channels = [];                // channels of current country/category/search
       var favorites = [];               // session favorites (channel objects)
@@ -506,7 +527,7 @@
         var c = COUNTRIES.filter(function (x) { return x.code === code; })[0];
         if (!c) return;
         var b = document.createElement("button");
-        b.textContent = c.flag + " " + c.name;
+        b.innerHTML = flagHtml(c.code) + esc(c.name);
         b.addEventListener("click", function () { openCountry(c); });
         quickRow.appendChild(b);
       });
@@ -558,11 +579,11 @@
         return '<div class="shelf-head ' + cls + '">' + title +
           (showAll ? '<span class="spacer"></span><button data-shelf-all="1">Ver todos ›</button>' : "") + "</div>" +
           shown.map(function (ch, i) {
-            var sub = ((ch.countryFlag || "") + " " + (ch.countryName || "")).trim();
+            var sub = flagHtml(ch.countryCode) + esc(ch.countryName || "");
             return '<button class="shelf-row' + (playing && playing.id === ch.id ? " playing" : "") +
               '" data-shelf="' + cls + '" data-idx="' + i + '">' + logoBoxHtml(ch) +
               '<span class="meta"><span class="nm">' + esc(ch.name) + '</span>' +
-              (sub ? '<span class="sb">' + esc(sub) + "</span>" : "") + "</span></button>";
+              (ch.countryName ? '<span class="sb">' + sub + "</span>" : "") + "</span></button>";
           }).join("");
       }
       function renderShelf() {
@@ -633,7 +654,7 @@
           var active = currentCountry && currentCountry.code === c.code ? " active" : "";
           var count = countryMeta && countryMeta[c.code] ? countryMeta[c.code].channelCount : 0;
           return '<button class="country-row' + active + '" data-code="' + c.code + '">' +
-            '<span class="flag">' + c.flag + '</span>' +
+            flagHtml(c.code) +
             '<span class="name">' + esc(c.name) + '</span>' +
             (count ? '<span class="count">' + count + "</span>" : "") +
             '<span class="chev">›</span></button>';
@@ -731,7 +752,6 @@
           lang: (entry.languages || []).filter(function (l) { return l && l !== "zxx"; })[0] || "",
           countryCode: code,
           countryName: known ? known.name : (country ? country.name : code),
-          countryFlag: known ? known.flag : (country ? country.flag : ""),
           sources: sources
         };
       }
@@ -748,7 +768,7 @@
             byKey[key] = {
               id: "", name: cleanName(e.name), logo: e.logo || "", group: e.group || "",
               geo: isGeoName(e.name), lang: "",
-              countryCode: country.code, countryName: country.name, countryFlag: country.flag,
+              countryCode: country.code, countryName: country.name,
               https: [], upgraded: []
             };
             order.push(byKey[key]);
@@ -838,7 +858,7 @@
         view = "channels";
         searchInput.value = "";
         categorySelect.value = "";
-        var title = esc(country.flag + " " + country.name);
+        var title = flagHtml(country.code) + esc(country.name);
         showChannelListLoading(title, "Carregando canais…", "Buscando os canais de " + country.name + "…");
 
         var cached = playlistCache[country.code];
@@ -966,7 +986,7 @@
           .filter(function (g) { return g && g !== "Undefined"; }).join(" · ");
         var parts = [];
         if (view !== "channels") {
-          parts.push(esc(((ch.countryFlag || "") + " " + (ch.countryName || "")).trim()));
+          if (ch.countryName) parts.push(flagHtml(ch.countryCode) + esc(ch.countryName));
         }
         if (group) parts.push(esc(group));
         if (ch.sources && ch.sources.length > 1) parts.push(ch.sources.length + " fontes");
@@ -1010,7 +1030,7 @@
       function listTitle() {
         if (view === "category" && currentCategory) return esc(currentCategory.label);
         if (view === "searchAll") return "Busca mundial";
-        if (currentCountry) return esc(currentCountry.flag + " " + currentCountry.name);
+        if (currentCountry) return flagHtml(currentCountry.code) + esc(currentCountry.name);
         return "Canais";
       }
 
@@ -1159,9 +1179,9 @@
         $("stageHint").style.display = "none";
         $("nowName").textContent = ch.name;
         var group = (ch.group || "").split(";")[0].trim();
-        $("nowSub").textContent = ((ch.countryFlag || "") + " " + (ch.countryName || "")).trim() +
-          (group && group !== "Undefined" ? " · " + group : "") +
-          (ch.geo ? " · pode ser geo-bloqueado" : "");
+        $("nowSub").innerHTML = flagHtml(ch.countryCode) + esc(ch.countryName || "") +
+          esc((group && group !== "Undefined" ? " · " + group : "") +
+          (ch.geo ? " · pode ser geo-bloqueado" : ""));
         var nowLogo = $("nowLogo");
         nowLogo.style.display = ch.logo ? "" : "none";
         if (ch.logo) nowLogo.src = ch.logo;
