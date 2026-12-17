@@ -28,7 +28,7 @@
       /* ---------- top bar (like the reference) ---------- */
       header {
         height: 54px; flex: 0 0 54px;
-        background: #1e1e1e;
+        background: linear-gradient(180deg, #232323, #1a1a1a);
         border-bottom: 1px solid #3a3a3a;
         display: flex; align-items: center; gap: 6px;
         padding: 0 10px 0 6px;
@@ -45,7 +45,7 @@
         font-size: 26px; font-weight: 600; letter-spacing: -0.5px;
         color: #fff; white-space: nowrap; user-select: none;
       }
-      .logo small { font-size: 14px; font-weight: 500; color: #bdbdbd; letter-spacing: 0; }
+      .logo small { font-size: 14px; font-weight: 700; color: #29b6f6; letter-spacing: .02em; }
       header .spacer { flex: 1; }
 
       /* ---------- layout ---------- */
@@ -92,7 +92,7 @@
       .player-loading .msg { color: #e8e8e8; font-size: 15px; font-weight: 550; }
       .player-loading .sub { color: #b5b5b5; font-size: 13px; margin-top: 5px; }
       .now-bar {
-        flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+        flex: 0 0 auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
         padding: 8px 12px; background: #161616; border-top: 1px solid #2c2c2c;
       }
       .now-bar img { width: 46px; height: 34px; object-fit: contain; background: #262626; border-radius: 5px; }
@@ -176,7 +176,7 @@
       .country-row .flag { font-size: 19px; line-height: 1; width: 26px; text-align: center; flex: 0 0 auto; }
       .country-row .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .country-row .chev { color: #777; font-size: 17px; }
-      .country-row .count { color: #8a8a8a; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+      .country-row .count { color: #cfcfcf; background: #303030; border: 1px solid #3d3d3d; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-variant-numeric: tabular-nums; }
       .cats {
         flex: 0 1 auto; display: flex; gap: 7px; flex-wrap: wrap;
         padding: 8px 14px 4px;
@@ -204,14 +204,14 @@
 
       .channel-row { padding: 9px 12px 9px 16px; gap: 12px; }
       .channel-row .logo-box {
-        width: 52px; height: 38px; flex: 0 0 auto; border-radius: 6px;
-        background: #333; display: grid; place-items: center; overflow: hidden;
-        font-size: 17px; color: #999;
+        width: 54px; height: 40px; flex: 0 0 auto; border-radius: 7px; position: relative;
+        background: #f2f2f2; display: grid; place-items: center; overflow: hidden;
+        font-size: 15px; font-weight: 700; color: #666; border: 1px solid #454545;
       }
-      .channel-row .logo-box img { width: 100%; height: 100%; object-fit: contain; }
+      .channel-row .logo-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #f2f2f2; padding: 2px; }
       .channel-meta { flex: 1; min-width: 0; }
-      .channel-name { font-size: 14.5px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .channel-group { font-size: 12px; color: #9a9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+      .channel-name { font-size: 15px; color: #fff; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .channel-group { font-size: 12.5px; color: #b8b8b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
       .channel-row.playing { background: #2e3a42; box-shadow: inset 3px 0 0 #ff3b30; }
       .fav-btn {
         width: 38px; height: 38px; flex: 0 0 auto; border-radius: 8px;
@@ -232,11 +232,66 @@
         .spinner, .live-dot { animation: none; }
       }
 
+
+      /* ---------- favorites / recents shelf, signal, zap ---------- */
+      .icon-btn { position: relative; }
+      .fav-count {
+        position: absolute; top: 2px; right: 0; min-width: 17px; height: 17px;
+        padding: 0 4px; border-radius: 999px; background: #ffd54f; color: #111;
+        font-size: 10.5px; font-weight: 800; display: none; place-items: center;
+      }
+      .fav-count.show { display: grid; }
+      .shelf { flex: 0 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 6px; border-bottom: 1px solid #333; scrollbar-width: thin; }
+      .shelf:empty { display: none; }
+      .shelf-head {
+        display: flex; align-items: center; gap: 8px; padding: 10px 18px 4px;
+        font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #ffd54f;
+      }
+      .shelf-head.recents { color: #7fd4ff; }
+      .shelf-head .spacer { flex: 1; }
+      .shelf-head button { font-size: 12px; font-weight: 600; color: #7fd4ff; letter-spacing: 0; text-transform: none; min-height: 1.6rem; padding: 2px 4px; }
+      .shelf-row {
+        width: 100%; display: flex; align-items: center; gap: 11px;
+        padding: 7px 18px; text-align: left;
+      }
+      .shelf-row:hover { background: #2d2d2d; }
+      .shelf-row .logo-box {
+        width: 44px; height: 32px; flex: 0 0 auto; border-radius: 6px; position: relative;
+        background: #f2f2f2; display: grid; place-items: center; overflow: hidden;
+        font-size: 13px; font-weight: 700; color: #666; border: 1px solid #454545;
+      }
+      .shelf-row .logo-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #f2f2f2; padding: 2px; }
+      .shelf-row .meta { flex: 1; min-width: 0; }
+      .shelf-row .nm { display: block; font-size: 14.5px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .shelf-row .sb { display: block; font-size: 12px; color: #b0b0b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .shelf-row.playing { background: #2e3a42; box-shadow: inset 3px 0 0 #ff3b30; }
+      .signal {
+        flex: 0 0 auto; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 650;
+        background: #2a2a2a; color: #cfcfcf; border: 1px solid #3d3d3d; white-space: nowrap;
+      }
+      .signal.live { color: #8be28b; border-color: #2f5a2f; background: #1d2b1d; }
+      .signal.connecting { color: #ffd54f; border-color: #5a4a1d; background: #2b2513; }
+      .signal.error { color: #ff8a80; border-color: #5a2a2a; background: #2b1717; }
+      .bar-btn:disabled { opacity: .38; cursor: default; }
+      .bar-btn.zap { padding: 7px 11px; font-size: 16px; line-height: 1; }
+      .badge.ok { background: #1d3a1d; color: #8be28b; }
+      .badge.live { background: #5a1414; color: #ffb3ab; }
+      .country-row, .channel-row { border-bottom: 1px solid rgba(255,255,255,.045); }
+      .channel-row .channel-name, .channel-row .channel-group { display: block; }
+
       /* ---------- phone: globe on top, list below ---------- */
       @media (max-width: 760px) {
         .layout { flex-direction: column; }
         .stage { flex: 0 0 40dvh; }
-        .stage.playing { flex-basis: 46dvh; }
+        .stage.playing { flex-basis: 50dvh; }
+        .tools input, .tools select { font-size: 16px; }
+        .now-bar { gap: 6px; padding: 8px 10px; }
+        .now-meta { flex-basis: calc(100% - 64px); }
+        .bar-btn { padding: 8px 11px; font-size: 13px; min-height: 2.5rem; }
+        .signal { order: 3; }
+        .channel-row { padding: 11px 12px 11px 14px; }
+        .shelf { max-height: 34dvh; }
+        .cats { max-height: 64px; }
         aside { width: auto; flex: 1; border-left: 0; border-top: 1px solid #333; min-height: 0; }
         aside.hidden { display: flex; }
         .logo { font-size: 22px; }
@@ -258,7 +313,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
       </button>
       <button class="icon-btn" id="favBtn" aria-label="Favoritos" aria-pressed="false" title="Favoritos">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span class="fav-count" id="favCount"></span>
       </button>
       <button class="icon-btn" id="searchBtn" aria-label="Buscar" title="Buscar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
@@ -289,6 +344,8 @@
               <p id="errorText">Tentamos todas as fontes desse canal e nenhuma respondeu agora. O sinal pode estar fora do ar ou bloqueado na sua região. Tenta de novo ou escolhe outro canal da lista — tem milhares.</p>
               <div class="row">
                 <button class="bar-btn" id="retryBtn">Tentar de novo</button>
+                <button class="bar-btn" id="errorNextBtn">Próximo canal ›</button>
+                <button class="bar-btn" id="errorCloseBtn">Escolher outro</button>
                 <a class="bar-btn" id="directLink" href="#" target="_blank" rel="noopener">Abrir o sinal direto</a>
               </div>
             </div>
@@ -300,7 +357,12 @@
               <div class="now-name"><span class="live-dot"></span><span id="nowName"></span></div>
               <div class="now-sub" id="nowSub"></div>
             </div>
-            <button class="bar-btn" id="fsBtn">Tela cheia</button>
+            <span class="signal connecting" id="signalStatus">Conectando…</span>
+            <button class="bar-btn zap" id="zapPrevBtn" aria-label="Canal anterior da lista" title="Canal anterior da lista (↑)">‹</button>
+            <button class="bar-btn zap" id="zapNextBtn" aria-label="Próximo canal da lista" title="Próximo canal da lista (↓)">›</button>
+            <button class="bar-btn" id="prevChannelBtn" title="Voltar ao canal que estava tocando antes" disabled>↩ Anterior</button>
+            <button class="bar-btn" id="muteBtn" title="Mudo (M)">Mudo</button>
+            <button class="bar-btn" id="fsBtn" title="Tela cheia (F)">Tela cheia</button>
             <button class="bar-btn" id="closePlayerBtn">Fechar</button>
           </div>
         </div>
@@ -317,6 +379,7 @@
 
         <div class="quick" id="quickRow"></div>
         <div class="cats" id="catRow"></div>
+        <div class="shelf" id="shelf"></div>
 
         <div class="tools" id="tools">
           <input id="searchInput" type="search" placeholder="Buscar…" autocomplete="off" />
@@ -396,12 +459,16 @@
       var categoryCache = {};           // category slug -> channels
       var countryMeta = null;           // code -> {channelCount, hasChannels}
       var allChannelsCache = null;      // global search base
-      var workedSource = {};            // channel id -> source url that played
+      var workedSource = {};            // channel id -> source url that played (session memory)
+      var historyChannels = [];         // recently opened channels, newest first (session)
+      var previousChannel = null;       // channel that was playing before the current one
+      var displayedChannels = [];       // rows currently on screen (zapping context)
+      var playingList = [];             // list the playing channel came from (zapping)
 
       var $ = function (id) { return document.getElementById(id); };
       var listEl = $("list"), titleEl = $("sideTitle"), toolsEl = $("tools"),
           searchInput = $("searchInput"), categorySelect = $("categorySelect"),
-          backBtn = $("backBtn"), quickRow = $("quickRow"), catRow = $("catRow");
+          backBtn = $("backBtn"), quickRow = $("quickRow"), catRow = $("catRow"), shelfEl = $("shelf");
 
       /* Curated, playback-checked channel base (the same public base the
          reference site serves: only HTTPS sources verified to play in a
@@ -474,6 +541,59 @@
         }, 0);
       }
 
+
+      function updateFavBadge() {
+        var badge = $("favCount");
+        badge.textContent = favorites.length > 99 ? "99+" : favorites.length;
+        badge.classList.toggle("show", favorites.length > 0);
+      }
+      function logoBoxHtml(ch) {
+        var initials = esc((ch.name || "TV").replace(/[^A-Za-z\u00C0-\u00FF0-9]/g, "").slice(0, 2).toUpperCase() || "TV");
+        return '<span class="logo-box"><span>' + initials + "</span>" +
+          (ch.logo ? '<img src="' + esc(ch.logo) + '" alt="" loading="lazy" onerror="this.remove()">' : "") + "</span>";
+      }
+      function shelfSection(title, cls, list, showAll) {
+        if (!list.length) return "";
+        var shown = list.slice(0, 6);
+        return '<div class="shelf-head ' + cls + '">' + title +
+          (showAll ? '<span class="spacer"></span><button data-shelf-all="1">Ver todos ›</button>' : "") + "</div>" +
+          shown.map(function (ch, i) {
+            var sub = ((ch.countryFlag || "") + " " + (ch.countryName || "")).trim();
+            return '<button class="shelf-row' + (playing && playing.id === ch.id ? " playing" : "") +
+              '" data-shelf="' + cls + '" data-idx="' + i + '">' + logoBoxHtml(ch) +
+              '<span class="meta"><span class="nm">' + esc(ch.name) + '</span>' +
+              (sub ? '<span class="sb">' + esc(sub) + "</span>" : "") + "</span></button>";
+          }).join("");
+      }
+      function renderShelf() {
+        if (view !== "countries" || (!favorites.length && !historyChannels.length)) {
+          shelfEl.innerHTML = "";
+          return;
+        }
+        shelfEl.innerHTML =
+          shelfSection("★ Favoritos", "favs", favorites, favorites.length > 0) +
+          shelfSection("Recentes", "recents", historyChannels, false);
+        Array.prototype.forEach.call(shelfEl.querySelectorAll(".shelf-row"), function (row) {
+          row.addEventListener("click", function () {
+            var list = row.dataset.shelf === "favs" ? favorites : historyChannels;
+            displayedChannels = list.slice();
+            playChannel(list[Number(row.dataset.idx)]);
+          });
+        });
+        var all = shelfEl.querySelector("[data-shelf-all]");
+        if (all) all.addEventListener("click", renderFavorites);
+      }
+      function recordHistory(ch) {
+        historyChannels = historyChannels.filter(function (h) { return h.id !== ch.id; });
+        historyChannels.unshift(ch);
+        if (historyChannels.length > 12) historyChannels.length = 12;
+      }
+      function setSignal(text, state) {
+        var el = $("signalStatus");
+        el.textContent = text;
+        el.className = "signal " + (state || "");
+      }
+
       /* ---------------- rendering: countries ---------------- */
       function esc(s) {
         return String(s == null ? "" : s).replace(/[&<>"']/g, function (ch) {
@@ -483,6 +603,8 @@
 
       function renderCountries() {
         view = "countries";
+        displayedChannels = [];
+        renderShelf();
         searchInput.placeholder = "Buscar país ou canal…";
         var visible = visibleCountries();
         var total = totalChannelCount();
@@ -696,6 +818,7 @@
       }
 
       function showChannelListLoading(title, sub, msg) {
+        shelfEl.innerHTML = "";
         backBtn.classList.add("show");
         quickRow.style.display = "none";
         catRow.style.display = "none";
@@ -831,8 +954,10 @@
         } else {
           favorites.push(ch);
         }
+        updateFavBadge();
         if (view === "favorites") renderFavorites();
-        else if (view !== "countries") renderChannels(true);
+        else if (view === "countries") renderShelf();
+        else renderChannels(true);
       }
 
       function channelRow(ch, idx) {
@@ -853,11 +978,10 @@
           badges += '<span class="badge yt" title="Transmite pelo YouTube">YouTube</span>';
         }
         if (ch.lang) badges += '<span class="badge">' + esc(ch.lang.toUpperCase()) + "</span>";
-        var logo = ch.logo
-          ? '<img src="' + esc(ch.logo) + '" alt="" loading="lazy" onerror="this.remove()">'
-          : esc((ch.name || "TV").replace(/[^A-Za-zÀ-ÿ0-9]/g, "").slice(0, 2).toUpperCase() || "TV");
+        if (playing && playing.id === ch.id) badges += '<span class="badge live">AO VIVO</span>';
+        else if (workedSource[ch.id]) badges += '<span class="badge ok" title="Já tocou aqui — essa fonte é tentada primeiro">✓ tocou</span>';
         return '<div class="channel-row' + playingCls + '" role="button" tabindex="0" data-idx="' + idx + '">' +
-          '<span class="logo-box">' + logo + "</span>" +
+          logoBoxHtml(ch) +
           '<span class="channel-meta"><span class="channel-name">' + esc(ch.name) + badges + "</span>" +
           (sub ? '<span class="channel-group">' + sub + "</span>" : "") + "</span>" +
           '<button class="fav-btn' + (isFav(ch) ? " on" : "") + '" data-fav="' + idx +
@@ -892,6 +1016,7 @@
 
       function renderChannels(keepScroll) {
         if (view === "countries" || view === "favorites") view = "channels";
+        shelfEl.innerHTML = "";
         searchInput.placeholder = "Buscar canal…";
         var scroll = keepScroll ? listEl.scrollTop : 0;
         titleEl.innerHTML = listTitle() +
@@ -917,11 +1042,13 @@
           return true;
         });
         if (!rows.length) {
+          displayedChannels = [];
           listEl.innerHTML = '<div class="empty"><strong>Nenhum canal aqui</strong>' +
             (channels.length ? "Ajusta a busca ou a categoria." : "Nenhum canal aberto tocável nessa lista agora.") + "</div>";
           return;
         }
         var shown = rows.slice(0, 600);
+        displayedChannels = shown;
         listEl.innerHTML = shown.map(function (ch, i) { return channelRow(ch, i); }).join("") +
           (rows.length > shown.length
             ? '<div class="empty">Mostrando os primeiros ' + shown.length + " de " + rows.length +
@@ -933,9 +1060,10 @@
 
       function renderFavorites() {
         view = "favorites";
+        shelfEl.innerHTML = "";
         searchInput.placeholder = "Buscar nos favoritos…";
         titleEl.innerHTML = "★ Favoritos" +
-          '<span class="sub">' + favorites.length + (favorites.length === 1 ? " canal" : " canais") + " nesta sessão</span>";
+          '<span class="sub">' + favorites.length + (favorites.length === 1 ? " canal" : " canais") + "</span>";
         backBtn.classList.add("show");
         quickRow.style.display = "none";
         catRow.style.display = "none";
@@ -944,6 +1072,7 @@
         $("favBtn").setAttribute("aria-pressed", "true");
         var q = norm(searchInput.value);
         var rows = favorites.filter(function (ch) { return !q || norm(ch.name).indexOf(q) > -1; });
+        displayedChannels = rows;
         if (!rows.length) {
           listEl.innerHTML = '<div class="empty"><strong>Nenhum favorito ainda</strong>' +
             "Toca na estrela ☆ de um canal para ele aparecer aqui.</div>";
@@ -1012,7 +1141,17 @@
       }
 
       function playChannel(ch) {
+        if (!ch) return;
+        if (playing && playing.id !== ch.id) previousChannel = playing;
         playing = ch;
+        recordHistory(ch);
+        var ctx = displayedChannels.some(function (c) { return c.id === ch.id; })
+          ? displayedChannels.slice() : null;
+        if (ctx) playingList = ctx;
+        else if (!playingList.some(function (c) { return c.id === ch.id; })) playingList = [ch];
+        $("prevChannelBtn").disabled = !previousChannel;
+        $("zapPrevBtn").disabled = $("zapNextBtn").disabled = playingList.length < 2;
+        setSignal("Conectando…", "connecting");
         playToken++;
         hideError();
         $("playerWrap").classList.add("open");
@@ -1049,6 +1188,7 @@
             " desse canal e nenhuma respondeu agora. O sinal pode estar fora do ar, " +
             "bloqueado na sua região ou exigir um endereço específico. Tenta de novo " +
             "ou escolhe outro canal da lista — tem milhares.";
+          setSignal("Sem sinal", "error");
           $("playerError").classList.add("open");
           return;
         }
@@ -1058,7 +1198,10 @@
           token: token, index: index, sources: sources, source: source,
           hasPlayed: false, recoveries: 0, timer: null, stallTimer: null
         };
-        showLoading("Conectando ao canal…", sourceLabel(sources, index));
+        var remembered = playing && workedSource[playing.id] === source.url;
+        showLoading("Conectando ao canal…",
+          remembered ? "Fonte que funcionou da última vez" : sourceLabel(sources, index));
+        setSignal("Conectando" + (sources.length > 1 ? " · fonte " + (index + 1) + "/" + sources.length : "") + "…", "connecting");
         if (source.type === "youtube") tryYoutube(source, token);
         else tryStream(source, token);
       }
@@ -1076,6 +1219,13 @@
         hideLoading();
         hideError();
         if (playing) workedSource[playing.id] = attempt.source.url;
+        var quality = attempt.quality ||
+          (attempt.source.type !== "youtube" && video.videoHeight ? video.videoHeight + "p" : "");
+        setSignal(attempt.source.type === "youtube"
+          ? "Ao vivo · YouTube"
+          : "Ao vivo" + (quality ? " · " + quality : "") +
+            (attempt.sources.length > 1 ? " · fonte " + (attempt.index + 1) + "/" + attempt.sources.length : ""),
+          "live");
       }
 
       function armAttemptTimeout(token, ms, onTimeout) {
@@ -1119,6 +1269,17 @@
           hls.attachMedia(video);
           hls.on(Hls.Events.MANIFEST_PARSED, function () {
             if (token === playToken) tryPlay();
+          });
+          hls.on(Hls.Events.LEVEL_SWITCHED, function (ev, data) {
+            if (token !== playToken || !attempt || !hls || !hls.levels) return;
+            var level = hls.levels[data.level];
+            if (level && level.height) {
+              attempt.quality = level.height + "p";
+              if (attempt.hasPlayed) {
+                setSignal("Ao vivo · " + attempt.quality +
+                  (attempt.sources.length > 1 ? " · fonte " + (attempt.index + 1) + "/" + attempt.sources.length : ""), "live");
+              }
+            }
           });
           hls.on(Hls.Events.ERROR, function (ev, data) {
             if (token !== playToken || !data || !data.fatal || !attempt) return;
@@ -1263,12 +1424,48 @@
         $("stageHint").style.display = "";
         refreshView();
       }
-      $("fsBtn").addEventListener("click", function () {
+      function toggleFullscreen() {
         var wrap = $("playerWrap");
         if (document.fullscreenElement) document.exitFullscreen();
         else if (wrap.requestFullscreen) wrap.requestFullscreen();
         else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+      }
+      $("fsBtn").addEventListener("click", toggleFullscreen);
+
+      function zap(dir) {
+        if (!playing || playingList.length < 2) return;
+        var idx = -1;
+        playingList.forEach(function (c, i) { if (c.id === playing.id) idx = i; });
+        if (idx === -1) return;
+        displayedChannels = playingList.slice();
+        playChannel(playingList[(idx + dir + playingList.length) % playingList.length]);
+      }
+      $("zapPrevBtn").addEventListener("click", function () { zap(-1); });
+      $("zapNextBtn").addEventListener("click", function () { zap(1); });
+      $("errorNextBtn").addEventListener("click", function () { zap(1); });
+      $("errorCloseBtn").addEventListener("click", closePlayer);
+      $("prevChannelBtn").addEventListener("click", function () {
+        if (previousChannel) {
+          displayedChannels = playingList.slice();
+          playChannel(previousChannel);
+        }
       });
+      function updateMuteBtn() {
+        var muted = video.muted;
+        try { if (ytPlayer && ytPlayer.isMuted) muted = ytPlayer.isMuted(); } catch (e) {}
+        $("muteBtn").textContent = muted ? "Som" : "Mudo";
+      }
+      function toggleMute() {
+        video.muted = !video.muted;
+        try {
+          if (ytPlayer && ytPlayer.isMuted) {
+            if (ytPlayer.isMuted()) ytPlayer.unMute(); else ytPlayer.mute();
+          }
+        } catch (e) {}
+        updateMuteBtn();
+      }
+      $("muteBtn").addEventListener("click", toggleMute);
+      video.addEventListener("volumechange", updateMuteBtn);
 
       /* ---------------- header / tools wiring ---------------- */
       $("menuBtn").addEventListener("click", function () {
@@ -1306,12 +1503,21 @@
         renderCountries();
       });
       document.addEventListener("keydown", function (ev) {
+        var tag = document.activeElement && document.activeElement.tagName;
+        var typing = tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
         if (ev.key === "Escape" && playing) closePlayer();
-        if (ev.key === "/" && document.activeElement !== searchInput) {
+        if (typing) return;
+        if (ev.key === "/") {
           ev.preventDefault();
           if (!searchOpen) $("searchBtn").click();
           searchInput.focus();
+          return;
         }
+        if (!playing) return;
+        if (ev.key === "ArrowDown" || ev.key === "ArrowRight") { ev.preventDefault(); zap(1); }
+        else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") { ev.preventDefault(); zap(-1); }
+        else if (ev.key === "f" || ev.key === "F") toggleFullscreen();
+        else if (ev.key === "m" || ev.key === "M") toggleMute();
       });
 
       /* ---------------- stars ---------------- */
@@ -1591,6 +1797,7 @@
       });
 
       /* ---------------- go ---------------- */
+      updateFavBadge();
       renderCountries();
       sizeCanvases();
       drawGlobe();
