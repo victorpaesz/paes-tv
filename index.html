@@ -78,7 +78,19 @@
         display: none; flex-direction: column;
       }
       .player-wrap.open { display: flex; }
-      .player-wrap video { flex: 1; width: 100%; min-height: 0; background: #000; }
+      .media { position: relative; flex: 1; min-height: 0; background: #000; }
+      .media video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; }
+      #ytWrap { position: absolute; inset: 0; display: none; background: #000; }
+      #ytWrap.open { display: block; }
+      #ytWrap iframe, #ytPlayer { width: 100%; height: 100%; border: 0; }
+      .player-loading {
+        position: absolute; inset: 0; z-index: 9;
+        display: none; place-items: center; text-align: center; padding: 24px;
+        background: rgba(0,0,0,.55); pointer-events: none;
+      }
+      .player-loading.open { display: grid; }
+      .player-loading .msg { color: #e8e8e8; font-size: 15px; font-weight: 550; }
+      .player-loading .sub { color: #b5b5b5; font-size: 13px; margin-top: 5px; }
       .now-bar {
         flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
         padding: 8px 12px; background: #161616; border-top: 1px solid #2c2c2c;
@@ -99,7 +111,7 @@
       }
       .bar-btn:hover { background: #383838; }
       .player-error {
-        position: absolute; inset: 0 0 52px 0; z-index: 11;
+        position: absolute; inset: 0; z-index: 11;
         display: none; place-items: center; text-align: center; padding: 24px;
         background: rgba(0,0,0,.82);
       }
@@ -164,6 +176,30 @@
       .country-row .flag { font-size: 19px; line-height: 1; width: 26px; text-align: center; flex: 0 0 auto; }
       .country-row .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .country-row .chev { color: #777; font-size: 17px; }
+      .country-row .count { color: #8a8a8a; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+      .cats {
+        flex: 0 1 auto; display: flex; gap: 7px; flex-wrap: wrap;
+        padding: 8px 14px 4px;
+        max-height: 88px; overflow-y: auto; overscroll-behavior: contain;
+        scrollbar-width: thin; scrollbar-color: #4a4a4a transparent;
+      }
+      .cats button {
+        padding: 5px 11px; border-radius: 999px; background: #2b2b2b;
+        border: 1px solid #3d3d3d; font-size: 12.5px; font-weight: 550; color: #d8d8d8;
+      }
+      .cats button:hover { background: #383838; color: #fff; }
+      .badge {
+        display: inline-block; padding: 1px 6px; border-radius: 4px;
+        background: #3a3a3a; color: #cfcfcf; font-size: 10.5px; font-weight: 700;
+        letter-spacing: .04em; vertical-align: 1px; margin-left: 6px; white-space: nowrap;
+      }
+      .badge.geo { background: #4a3a12; color: #ffd54f; }
+      .badge.yt { background: #4a1616; color: #ff8a80; }
+      .global-search-row {
+        width: 100%; padding: 14px 18px; text-align: left; font-size: 14.5px;
+        color: #7fd4ff; border-top: 1px solid #333;
+      }
+      .global-search-row:hover { background: #2d2d2d; }
       .country-row.active { background: #333; box-shadow: inset 3px 0 0 #29b6f6; }
 
       .channel-row { padding: 9px 12px 9px 16px; gap: 12px; }
@@ -218,6 +254,9 @@
       <button class="icon-btn" id="globeBtn" aria-label="Voltar ao globo" title="Globo">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6"/></svg>
       </button>
+      <button class="icon-btn" id="randomBtn" aria-label="Canal aleatório" title="Canal aleatório">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+      </button>
       <button class="icon-btn" id="favBtn" aria-label="Favoritos" aria-pressed="false" title="Favoritos">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
       </button>
@@ -234,16 +273,26 @@
         <div class="stage-hint" id="stageHint">Arraste para girar · toque num país para ver os canais</div>
 
         <div class="player-wrap" id="playerWrap">
+          <div class="media">
           <video id="video" controls playsinline></video>
+          <div id="ytWrap"><div id="ytPlayer"></div></div>
+          <div class="player-loading" id="playerLoading">
+            <div>
+              <div class="spinner"></div>
+              <div class="msg" id="loadingMsg">Conectando ao canal…</div>
+              <div class="sub" id="loadingSub"></div>
+            </div>
+          </div>
           <div class="player-error" id="playerError">
             <div>
               <h2>Esse canal não respondeu</h2>
-              <p>O sinal pode estar fora do ar, bloqueado na sua região ou exigir outro endereço. Tenta de novo ou escolhe outro canal da lista — tem milhares.</p>
+              <p id="errorText">Tentamos todas as fontes desse canal e nenhuma respondeu agora. O sinal pode estar fora do ar ou bloqueado na sua região. Tenta de novo ou escolhe outro canal da lista — tem milhares.</p>
               <div class="row">
                 <button class="bar-btn" id="retryBtn">Tentar de novo</button>
                 <a class="bar-btn" id="directLink" href="#" target="_blank" rel="noopener">Abrir o sinal direto</a>
               </div>
             </div>
+          </div>
           </div>
           <div class="now-bar">
             <img id="nowLogo" alt="" />
@@ -267,6 +316,7 @@
         </div>
 
         <div class="quick" id="quickRow"></div>
+        <div class="cats" id="catRow"></div>
 
         <div class="tools" id="tools">
           <input id="searchInput" type="search" placeholder="Buscar…" autocomplete="off" />
@@ -335,18 +385,44 @@
       Object.keys(ALIASES).forEach(function (k) { GEO_TO_CODE[k] = ALIASES[k]; });
 
       /* ---------------- state ---------------- */
-      var view = "countries";           // countries | channels | favorites
+      var view = "countries";           // countries | channels | favorites | category | searchAll
       var currentCountry = null;        // {code,name,flag}
-      var channels = [];                // channels of current country
-      var favorites = [];               // session favorites {name,url,logo,group,countryCode,countryName}
+      var currentCategory = null;       // {slug,label}
+      var channels = [];                // channels of current country/category/search
+      var favorites = [];               // session favorites (channel objects)
       var playing = null;               // channel object being played
       var searchOpen = false;
-      var playlistCache = {};
+      var playlistCache = {};           // country code -> channels
+      var categoryCache = {};           // category slug -> channels
+      var countryMeta = null;           // code -> {channelCount, hasChannels}
+      var allChannelsCache = null;      // global search base
+      var workedSource = {};            // channel id -> source url that played
 
       var $ = function (id) { return document.getElementById(id); };
       var listEl = $("list"), titleEl = $("sideTitle"), toolsEl = $("tools"),
           searchInput = $("searchInput"), categorySelect = $("categorySelect"),
-          backBtn = $("backBtn"), quickRow = $("quickRow");
+          backBtn = $("backBtn"), quickRow = $("quickRow"), catRow = $("catRow");
+
+      /* Curated, playback-checked channel base (the same public base the
+         reference site serves: only HTTPS sources verified to play in a
+         browser, every alternative source per channel, YouTube sources
+         included). If it ever goes down, the open IPTV-org playlists are
+         used instead, grouped and filtered the same way. */
+      var DATA_ROOT = "https://data.famelack.com/tv/";
+      var IPTV_ROOT = "https://iptv-org.github.io/iptv/countries/";
+
+      var CATEGORIES = [
+        ["news", "Notícias"], ["sports", "Esportes"], ["movies", "Filmes"],
+        ["series", "Séries"], ["music", "Música"], ["kids", "Infantil"],
+        ["documentary", "Documentários"], ["entertainment", "Entretenimento"],
+        ["general", "Geral"], ["animation", "Animação"], ["comedy", "Comédia"],
+        ["cooking", "Culinária"], ["culture", "Cultura"], ["education", "Educação"],
+        ["family", "Família"], ["lifestyle", "Estilo de vida"], ["outdoor", "Natureza"],
+        ["religious", "Religioso"], ["science", "Ciência"], ["shop", "Compras"],
+        ["travel", "Viagem"], ["weather", "Clima"], ["auto", "Automóveis"],
+        ["business", "Negócios"], ["classic", "Clássicos"], ["legislative", "Legislativo"],
+        ["relax", "Relax"], ["show", "Shows"], ["top-news", "Manchetes"]
+      ];
 
       /* ---------------- clock ---------------- */
       function tickClock() {
@@ -368,6 +444,36 @@
         quickRow.appendChild(b);
       });
 
+      CATEGORIES.forEach(function (cat) {
+        var b = document.createElement("button");
+        b.textContent = cat[1];
+        b.addEventListener("click", function () { openCategory(cat[0], cat[1]); });
+        catRow.appendChild(b);
+      });
+
+      /* country metadata: which countries actually have playable channels */
+      fetch(DATA_ROOT + "countries_metadata.json")
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (meta) {
+          countryMeta = meta;
+          if (view === "countries") renderCountries();
+        })
+        .catch(function () { /* list stays unfiltered; IPTV-org fallback covers playback */ });
+
+      function visibleCountries() {
+        if (!countryMeta) return COUNTRIES;
+        return COUNTRIES.filter(function (c) {
+          var m = countryMeta[c.code];
+          return m && (m.hasChannels || m.channelCount > 0);
+        });
+      }
+      function totalChannelCount() {
+        if (!countryMeta) return 0;
+        return Object.keys(countryMeta).reduce(function (sum, k) {
+          return sum + (countryMeta[k].channelCount || 0);
+        }, 0);
+      }
+
       /* ---------------- rendering: countries ---------------- */
       function esc(s) {
         return String(s == null ? "" : s).replace(/[&<>"']/g, function (ch) {
@@ -377,37 +483,54 @@
 
       function renderCountries() {
         view = "countries";
-        searchInput.placeholder = "Buscar país…";
+        searchInput.placeholder = "Buscar país ou canal…";
+        var visible = visibleCountries();
+        var total = totalChannelCount();
         titleEl.innerHTML = "Selecione um país" +
-          '<span class="sub">' + COUNTRIES.length + " países · TV aberta do mundo todo</span>";
+          '<span class="sub">' + visible.length + " países" +
+          (total ? " · " + total.toLocaleString("pt-BR") + " canais" : " · TV aberta do mundo todo") + "</span>";
         backBtn.classList.remove("show");
         quickRow.style.display = "";
+        catRow.style.display = "";
+        toolsEl.classList.toggle("show", searchOpen);
         categorySelect.classList.remove("show");
         $("favBtn").setAttribute("aria-pressed", "false");
         var q = norm(searchInput.value);
-        var rows = COUNTRIES.filter(function (c) {
+        var rows = visible.filter(function (c) {
           return !q || norm(c.name).indexOf(q) > -1 || norm(c.nameEn).indexOf(q) > -1;
         });
-        if (!rows.length) {
+        var globalRow = q.length >= 2
+          ? '<button class="global-search-row" id="globalSearchBtn">Buscar “' +
+            esc(searchInput.value.trim()) + '” em todos os canais do mundo ›</button>'
+          : "";
+        if (!rows.length && !globalRow) {
           listEl.innerHTML = '<div class="empty"><strong>Nenhum país encontrado</strong>Tenta outro nome na busca.</div>';
           return;
         }
         listEl.innerHTML = rows.map(function (c) {
           var active = currentCountry && currentCountry.code === c.code ? " active" : "";
+          var count = countryMeta && countryMeta[c.code] ? countryMeta[c.code].channelCount : 0;
           return '<button class="country-row' + active + '" data-code="' + c.code + '">' +
             '<span class="flag">' + c.flag + '</span>' +
             '<span class="name">' + esc(c.name) + '</span>' +
+            (count ? '<span class="count">' + count + "</span>" : "") +
             '<span class="chev">›</span></button>';
-        }).join("");
+        }).join("") + globalRow;
         Array.prototype.forEach.call(listEl.querySelectorAll(".country-row"), function (row) {
           row.addEventListener("click", function () {
             var c = COUNTRIES.filter(function (x) { return x.code === row.dataset.code; })[0];
             if (c) openCountry(c);
           });
         });
+        var gbtn = $("globalSearchBtn");
+        if (gbtn) gbtn.addEventListener("click", function () { openGlobalSearch(searchInput.value.trim()); });
       }
 
-      /* ---------------- channels ---------------- */
+      /* ---------------- channels ----------------
+         A channel is {id, name, logo, group, geo, lang, countryCode,
+         countryName, sources:[{type:"hls"|"youtube", url}]}.
+         Playback tries every source in order until one plays. */
+
       function parseM3u(text) {
         var out = [], lines = text.split(/\r?\n/), pending = null;
         for (var i = 0; i < lines.length; i++) {
@@ -430,38 +553,262 @@
         return out;
       }
 
-      function openCountry(country) {
-        currentCountry = country;
-        view = "channels";
-        searchInput.value = "";
-        titleEl.innerHTML = esc(country.flag + " " + country.name) +
-          '<span class="sub">Carregando canais…</span>';
+      /* "Record TV (720p) [Geo-blocked]" -> key "record tv", clean "Record TV" */
+      function cleanName(name) {
+        return String(name || "Canal")
+          .replace(/\[[^\]]*\]/g, " ")
+          .replace(/\((?:\d{3,4}p|hd|sd|fhd|uhd|4k)\)/gi, " ")
+          .replace(/\s+/g, " ").trim() || "Canal";
+      }
+      function nameKey(name) { return norm(cleanName(name)); }
+      function isGeoName(name) { return /geo-?blocked/i.test(name || ""); }
+
+      function fetchWithTimeout(url, ms) {
+        var ctrl = ("AbortController" in window) ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 15000) : null;
+        return fetch(url, ctrl ? { signal: ctrl.signal } : {})
+          .then(function (r) {
+            if (timer) clearTimeout(timer);
+            if (!r.ok) throw new Error(r.status);
+            return r;
+          })
+          .catch(function (e) { if (timer) clearTimeout(timer); throw e; });
+      }
+      function settle(promise) {
+        return promise.then(function (v) { return { ok: true, value: v }; },
+                            function () { return { ok: false, value: null }; });
+      }
+
+      function dedupeSources(sources) {
+        var seen = {}, out = [];
+        sources.forEach(function (s) {
+          if (s && s.url && !seen[s.url]) { seen[s.url] = 1; out.push(s); }
+        });
+        return out;
+      }
+      function channelId(countryCode, name, sources) {
+        return (countryCode || "") + "|" + nameKey(name) + "|" +
+          (sources.length ? sources[0].url : "");
+      }
+
+      /* Curated base entry -> channel. Streams first, YouTube after,
+         exactly the order the reference player tries them. */
+      function curatedChannel(entry, country) {
+        var src = entry.sources || {};
+        var sources = dedupeSources(
+          (src.streams || []).map(function (u) { return { type: "hls", url: u }; })
+            .concat((src.youtube || []).map(function (u) { return { type: "youtube", url: u }; }))
+        );
+        var code = (entry.country || (country && country.code) || "").toUpperCase();
+        var known = COUNTRIES.filter(function (c) { return c.code === code; })[0];
+        return {
+          id: channelId(code, entry.name, sources),
+          name: entry.name,
+          logo: "", group: "",
+          geo: !!entry.isGeoBlocked,
+          lang: (entry.languages || []).filter(function (l) { return l && l !== "zxx"; })[0] || "",
+          countryCode: code,
+          countryName: known ? known.name : (country ? country.name : code),
+          countryFlag: known ? known.flag : (country ? country.flag : ""),
+          sources: sources
+        };
+      }
+
+      /* Raw IPTV-org playlist -> channels: duplicate entries of the same
+         channel become alternative sources of one channel; HTTPS first
+         (HTTP is blocked as mixed content on an HTTPS page, so an HTTP
+         source is only kept as an HTTPS-upgrade attempt at the end). */
+      function iptvChannels(entries, country) {
+        var byKey = {}, order = [];
+        entries.forEach(function (e) {
+          var key = nameKey(e.name);
+          if (!byKey[key]) {
+            byKey[key] = {
+              id: "", name: cleanName(e.name), logo: e.logo || "", group: e.group || "",
+              geo: isGeoName(e.name), lang: "",
+              countryCode: country.code, countryName: country.name, countryFlag: country.flag,
+              https: [], upgraded: []
+            };
+            order.push(byKey[key]);
+          }
+          var ch = byKey[key];
+          if (!ch.logo && e.logo) ch.logo = e.logo;
+          if (!ch.group && e.group) ch.group = e.group;
+          if (isGeoName(e.name)) ch.geo = true;
+          if (/^https:\/\//i.test(e.url)) ch.https.push({ type: "hls", url: e.url });
+          else if (/^http:\/\//i.test(e.url)) {
+            ch.upgraded.push({ type: "hls", url: e.url.replace(/^http:/i, "https:") });
+          }
+        });
+        return order.map(function (ch) {
+          ch.sources = dedupeSources(ch.https.concat(ch.upgraded));
+          delete ch.https; delete ch.upgraded;
+          ch.id = channelId(ch.countryCode, ch.name, ch.sources);
+          return ch;
+        }).filter(function (ch) { return ch.sources.length; });
+      }
+
+      /* Attach logo/category from the raw playlist to curated channels and
+         append raw alternative sources (same channel name, HTTPS) after the
+         curated ones, as extra fallback. */
+      function enrichCurated(curated, entries) {
+        var byUrl = {}, byKey = {};
+        entries.forEach(function (e) {
+          byUrl[e.url] = e;
+          var k = nameKey(e.name);
+          (byKey[k] = byKey[k] || []).push(e);
+        });
+        curated.forEach(function (ch) {
+          var match = null;
+          ch.sources.forEach(function (s) { if (!match && byUrl[s.url]) match = byUrl[s.url]; });
+          var sameName = byKey[nameKey(ch.name)] || [];
+          if (!match && sameName.length) match = sameName[0];
+          if (match) {
+            if (!ch.logo) ch.logo = match.logo || "";
+            if (!ch.group) ch.group = match.group || "";
+          }
+          var extra = sameName
+            .filter(function (e) { return /^https:\/\//i.test(e.url); })
+            .map(function (e) { return { type: "hls", url: e.url }; })
+            .slice(0, 3);
+          if (extra.length) ch.sources = dedupeSources(ch.sources.concat(extra));
+        });
+        return curated;
+      }
+
+      function loadCountryChannels(country) {
+        var code = country.code.toLowerCase();
+        var curatedP = settle(fetchWithTimeout(DATA_ROOT + "countries/" + code + ".json")
+          .then(function (r) { return r.json(); }));
+        var iptvP = settle(fetchWithTimeout(IPTV_ROOT + code + ".m3u")
+          .then(function (r) { return r.text(); }));
+        return Promise.all([curatedP, iptvP]).then(function (res) {
+          var curated = res[0].ok && Array.isArray(res[0].value) ? res[0].value : null;
+          var entries = res[1].ok ? parseM3u(res[1].value) : [];
+          if (curated && curated.length) {
+            var list = curated.map(function (e) { return curatedChannel(e, country); })
+              .filter(function (ch) { return ch.sources.length; });
+            return entries.length ? enrichCurated(list, entries) : list;
+          }
+          if (entries.length) return iptvChannels(entries, country);
+          throw new Error("no channels");
+        });
+      }
+
+      function showChannelListLoading(title, sub, msg) {
         backBtn.classList.add("show");
         quickRow.style.display = "none";
+        catRow.style.display = "none";
         $("favBtn").setAttribute("aria-pressed", "false");
-        listEl.innerHTML = '<div class="empty"><div class="spinner"></div>Buscando os canais de ' + esc(country.name) + "…</div>";
+        titleEl.innerHTML = title + '<span class="sub">' + esc(sub) + "</span>";
+        listEl.innerHTML = '<div class="empty"><div class="spinner"></div>' + esc(msg) + "</div>";
+      }
+      function showChannelListError(title) {
+        titleEl.innerHTML = title + '<span class="sub">Sem canais agora</span>';
+        listEl.innerHTML = '<div class="empty"><strong>Nenhum canal público aqui</strong>' +
+          "Não achamos canais abertos tocáveis nessa lista agora. Escolhe outro país ou categoria.</div>";
+      }
+
+      function openCountry(country) {
+        currentCountry = country;
+        currentCategory = null;
+        view = "channels";
+        searchInput.value = "";
+        categorySelect.value = "";
+        var title = esc(country.flag + " " + country.name);
+        showChannelListLoading(title, "Carregando canais…", "Buscando os canais de " + country.name + "…");
 
         var cached = playlistCache[country.code];
         if (cached) { channels = cached; renderChannels(); return; }
 
-        fetch("https://iptv-org.github.io/iptv/countries/" + country.code.toLowerCase() + ".m3u")
-          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-          .then(function (text) {
-            channels = parseM3u(text).map(function (ch) {
-              ch.countryCode = country.code; ch.countryName = country.name;
-              return ch;
-            });
-            playlistCache[country.code] = channels;
-            if (currentCountry === country && view === "channels") renderChannels();
+        loadCountryChannels(country)
+          .then(function (list) {
+            playlistCache[country.code] = list;
+            if (currentCountry === country && view === "channels") {
+              channels = list;
+              renderChannels();
+            }
           })
           .catch(function () {
             if (currentCountry !== country || view !== "channels") return;
             channels = [];
-            titleEl.innerHTML = esc(country.flag + " " + country.name) +
-              '<span class="sub">Sem lista pública</span>';
-            listEl.innerHTML = '<div class="empty"><strong>Nenhum canal público aqui</strong>' +
-              "Esse país não tem canais abertos na base pública agora. Escolhe outro país na lista.</div>";
+            showChannelListError(title);
           });
+      }
+
+      function openCategory(slug, label) {
+        currentCategory = { slug: slug, label: label };
+        currentCountry = null;
+        view = "category";
+        searchInput.value = "";
+        var title = esc(label);
+        showChannelListLoading(title, "Carregando canais…", "Buscando canais de " + label.toLowerCase() + "…");
+
+        var cached = categoryCache[slug];
+        if (cached) { channels = cached; renderChannels(); return; }
+
+        fetchWithTimeout(DATA_ROOT + "categories/" + slug + ".json", 20000)
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            var list = (Array.isArray(data) ? data : [])
+              .map(function (e) { return curatedChannel(e, null); })
+              .filter(function (ch) { return ch.sources.length; });
+            categoryCache[slug] = list;
+            if (currentCategory && currentCategory.slug === slug && view === "category") {
+              channels = list;
+              renderChannels();
+            }
+          })
+          .catch(function () {
+            if (!currentCategory || currentCategory.slug !== slug || view !== "category") return;
+            channels = [];
+            showChannelListError(title);
+          });
+      }
+
+      function openGlobalSearch(query) {
+        currentCategory = null;
+        currentCountry = null;
+        view = "searchAll";
+        var title = "Busca mundial";
+        showChannelListLoading(title, "Carregando canais…", "Buscando “" + query + "” no mundo todo…");
+
+        var apply = function (all) {
+          if (view !== "searchAll") return;
+          var q = norm(query);
+          channels = all.filter(function (ch) { return norm(ch.name).indexOf(q) > -1; });
+          renderChannels();
+        };
+        if (allChannelsCache) { apply(allChannelsCache); return; }
+        fetchWithTimeout(DATA_ROOT + "categories/all.json", 30000)
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            allChannelsCache = (Array.isArray(data) ? data : [])
+              .map(function (e) { return curatedChannel(e, null); })
+              .filter(function (ch) { return ch.sources.length; });
+            apply(allChannelsCache);
+          })
+          .catch(function () {
+            if (view !== "searchAll") return;
+            channels = [];
+            showChannelListError(title);
+          });
+      }
+
+      function openRandomChannel() {
+        var visible = visibleCountries();
+        if (!visible.length) return;
+        var country = visible[Math.floor(Math.random() * visible.length)];
+        openCountry(country);
+        var wait = function (tries) {
+          if (view !== "channels" || currentCountry !== country) return;
+          if (channels.length && playlistCache[country.code] === channels) {
+            playChannel(channels[Math.floor(Math.random() * channels.length)]);
+          } else if (tries > 0) {
+            setTimeout(function () { wait(tries - 1); }, 400);
+          }
+        };
+        setTimeout(function () { wait(40); }, 400);
       }
 
       function channelCategories(list) {
@@ -476,31 +823,42 @@
       }
 
       function isFav(ch) {
-        return favorites.some(function (f) { return f.url === ch.url && f.name === ch.name; });
+        return favorites.some(function (f) { return f.id === ch.id; });
       }
       function toggleFav(ch) {
         if (isFav(ch)) {
-          favorites = favorites.filter(function (f) { return !(f.url === ch.url && f.name === ch.name); });
+          favorites = favorites.filter(function (f) { return f.id !== ch.id; });
         } else {
           favorites.push(ch);
         }
         if (view === "favorites") renderFavorites();
-        else if (view === "channels") renderChannels(true);
+        else if (view !== "countries") renderChannels(true);
       }
 
       function channelRow(ch, idx) {
-        var playingCls = playing && playing.url === ch.url && playing.name === ch.name ? " playing" : "";
+        var playingCls = playing && playing.id === ch.id ? " playing" : "";
         var group = (ch.group || "").split(";").map(function (g) { return g.trim(); })
           .filter(function (g) { return g && g !== "Undefined"; }).join(" · ");
-        var sub = view === "favorites"
-          ? esc(ch.countryName || "") + (group ? " · " + esc(group) : "")
-          : esc(group);
+        var parts = [];
+        if (view !== "channels") {
+          parts.push(esc(((ch.countryFlag || "") + " " + (ch.countryName || "")).trim()));
+        }
+        if (group) parts.push(esc(group));
+        if (ch.sources && ch.sources.length > 1) parts.push(ch.sources.length + " fontes");
+        var sub = parts.filter(Boolean).join(" · ");
+        var badges = "";
+        if (ch.geo) badges += '<span class="badge geo" title="Pode estar bloqueado fora do país de origem">GEO</span>';
+        if (ch.sources && ch.sources.length &&
+            ch.sources.every(function (s) { return s.type === "youtube"; })) {
+          badges += '<span class="badge yt" title="Transmite pelo YouTube">YouTube</span>';
+        }
+        if (ch.lang) badges += '<span class="badge">' + esc(ch.lang.toUpperCase()) + "</span>";
         var logo = ch.logo
           ? '<img src="' + esc(ch.logo) + '" alt="" loading="lazy" onerror="this.remove()">'
           : esc((ch.name || "TV").replace(/[^A-Za-zÀ-ÿ0-9]/g, "").slice(0, 2).toUpperCase() || "TV");
         return '<div class="channel-row' + playingCls + '" role="button" tabindex="0" data-idx="' + idx + '">' +
           '<span class="logo-box">' + logo + "</span>" +
-          '<span class="channel-meta"><span class="channel-name">' + esc(ch.name) + "</span>" +
+          '<span class="channel-meta"><span class="channel-name">' + esc(ch.name) + badges + "</span>" +
           (sub ? '<span class="channel-group">' + sub + "</span>" : "") + "</span>" +
           '<button class="fav-btn' + (isFav(ch) ? " on" : "") + '" data-fav="' + idx +
           '" aria-label="Favoritar ' + esc(ch.name) + '" title="Favorito">' + (isFav(ch) ? "★" : "☆") + "</button></div>";
@@ -525,14 +883,23 @@
         });
       }
 
+      function listTitle() {
+        if (view === "category" && currentCategory) return esc(currentCategory.label);
+        if (view === "searchAll") return "Busca mundial";
+        if (currentCountry) return esc(currentCountry.flag + " " + currentCountry.name);
+        return "Canais";
+      }
+
       function renderChannels(keepScroll) {
-        view = "channels";
+        if (view === "countries" || view === "favorites") view = "channels";
         searchInput.placeholder = "Buscar canal…";
         var scroll = keepScroll ? listEl.scrollTop : 0;
-        titleEl.innerHTML = esc(currentCountry.flag + " " + currentCountry.name) +
-          '<span class="sub">' + channels.length + " canais</span>";
+        titleEl.innerHTML = listTitle() +
+          '<span class="sub">' + channels.length + (channels.length === 1 ? " canal" : " canais") + "</span>";
         backBtn.classList.add("show");
         quickRow.style.display = "none";
+        catRow.style.display = "none";
+        $("favBtn").setAttribute("aria-pressed", "false");
 
         var cats = channelCategories(channels);
         var prevCat = categorySelect.value;
@@ -542,7 +909,8 @@
         categorySelect.classList.toggle("show", cats.length > 1 && searchOpen);
         toolsEl.classList.toggle("show", searchOpen);
 
-        var q = norm(searchInput.value), cat = categorySelect.value;
+        /* in global search the query already filtered the list */
+        var q = view === "searchAll" ? "" : norm(searchInput.value), cat = categorySelect.value;
         var rows = channels.filter(function (ch) {
           if (q && norm(ch.name).indexOf(q) === -1) return false;
           if (cat && (ch.group || "").split(";").map(function (g) { return g.trim(); }).indexOf(cat) === -1) return false;
@@ -550,7 +918,7 @@
         });
         if (!rows.length) {
           listEl.innerHTML = '<div class="empty"><strong>Nenhum canal aqui</strong>' +
-            (channels.length ? "Ajusta a busca ou a categoria." : "Esse país não tem canais abertos na base pública agora.") + "</div>";
+            (channels.length ? "Ajusta a busca ou a categoria." : "Nenhum canal aberto tocável nessa lista agora.") + "</div>";
           return;
         }
         var shown = rows.slice(0, 600);
@@ -570,6 +938,8 @@
           '<span class="sub">' + favorites.length + (favorites.length === 1 ? " canal" : " canais") + " nesta sessão</span>";
         backBtn.classList.add("show");
         quickRow.style.display = "none";
+        catRow.style.display = "none";
+        toolsEl.classList.toggle("show", searchOpen);
         categorySelect.classList.remove("show");
         $("favBtn").setAttribute("aria-pressed", "true");
         var q = norm(searchInput.value);
@@ -585,61 +955,136 @@
 
       function refreshView() {
         if (view === "countries") renderCountries();
-        else if (view === "channels") renderChannels(true);
-        else renderFavorites();
+        else if (view === "favorites") renderFavorites();
+        else renderChannels(true);
       }
 
-      /* ---------------- player ---------------- */
-      var video = $("video"), hls = null, errorTimer = null;
+      /* ---------------- player ----------------
+         Tries every source of the channel in order (curated streams,
+         YouTube, extra alternatives) with a short timeout per source,
+         recovering from transient HLS errors before giving up on a
+         source. Only when all sources fail is the error shown. */
+      var video = $("video"), hls = null;
+      var playToken = 0;          // invalidates stale attempts
+      var attempt = null;         // {token, index, sources, hasPlayed, timer, stallTimer, recoveries}
+      var ytPlayer = null, ytApiPromise = null;
 
-      function stopStream() {
-        if (hls) { hls.destroy(); hls = null; }
-        video.pause();
-        video.removeAttribute("src");
-        video.load();
-        clearTimeout(errorTimer);
-      }
-
-      function showError() { $("playerError").classList.add("open"); }
       function hideError() { $("playerError").classList.remove("open"); }
+      function showLoading(main, sub) {
+        $("loadingMsg").textContent = main;
+        $("loadingSub").textContent = sub || "";
+        $("playerLoading").classList.add("open");
+      }
+      function hideLoading() { $("playerLoading").classList.remove("open"); }
+
+      function clearAttemptTimers() {
+        if (attempt) { clearTimeout(attempt.timer); clearTimeout(attempt.stallTimer); }
+      }
+      function stopHls() {
+        if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+      }
+      function stopVideo() {
+        stopHls();
+        try { video.pause(); } catch (e) {}
+        video.removeAttribute("src");
+        try { video.load(); } catch (e) {}
+      }
+      function stopYoutube() {
+        $("ytWrap").classList.remove("open");
+        if (ytPlayer && ytPlayer.stopVideo) { try { ytPlayer.stopVideo(); } catch (e) {} }
+      }
+      function stopStream() {
+        clearAttemptTimers();
+        stopVideo();
+        stopYoutube();
+        hideLoading();
+      }
+
+      function orderedSources(ch) {
+        var sources = (ch.sources || []).slice();
+        var worked = workedSource[ch.id];
+        if (worked) {
+          sources.sort(function (a, b) {
+            return (b.url === worked) - (a.url === worked);
+          });
+        }
+        return sources;
+      }
 
       function playChannel(ch) {
         playing = ch;
+        playToken++;
         hideError();
         $("playerWrap").classList.add("open");
         $("stage").classList.add("playing");
         $("stageHint").style.display = "none";
         $("nowName").textContent = ch.name;
         var group = (ch.group || "").split(";")[0].trim();
-        $("nowSub").textContent = (ch.countryName || "") + (group && group !== "Undefined" ? " · " + group : "");
+        $("nowSub").textContent = ((ch.countryFlag || "") + " " + (ch.countryName || "")).trim() +
+          (group && group !== "Undefined" ? " · " + group : "") +
+          (ch.geo ? " · pode ser geo-bloqueado" : "");
         var nowLogo = $("nowLogo");
         nowLogo.style.display = ch.logo ? "" : "none";
         if (ch.logo) nowLogo.src = ch.logo;
-        $("directLink").href = ch.url;
+        var sources = orderedSources(ch);
+        var direct = sources.filter(function (s) { return s.type !== "youtube"; })[0] || sources[0];
+        $("directLink").href = direct ? direct.url : "#";
         refreshView();
-        startStream(ch.url);
+        trySource(sources, 0, playToken);
       }
 
-      function startStream(url) {
-        stopStream();
-        hideError();
-        var isHls = /\.m3u8($|\?)/i.test(url);
-        if (isHls && window.Hls && Hls.isSupported()) {
-          hls = new Hls({ enableWorker: true });
-          hls.loadSource(url);
-          hls.attachMedia(video);
-          hls.on(Hls.Events.MANIFEST_PARSED, function () { tryPlay(); });
-          hls.on(Hls.Events.ERROR, function (ev, data) {
-            if (data && data.fatal) showError();
-          });
-        } else {
-          video.src = url;
-          tryPlay();
+      function sourceLabel(sources, index) {
+        return sources.length > 1
+          ? "Fonte " + (index + 1) + " de " + sources.length
+          : "";
+      }
+
+      function trySource(sources, index, token) {
+        if (token !== playToken || !playing) return;
+        clearAttemptTimers();
+        if (index >= sources.length) {
+          stopStream();
+          $("errorText").textContent =
+            "Tentamos " + (sources.length > 1 ? "as " + sources.length + " fontes" : "a fonte") +
+            " desse canal e nenhuma respondeu agora. O sinal pode estar fora do ar, " +
+            "bloqueado na sua região ou exigir um endereço específico. Tenta de novo " +
+            "ou escolhe outro canal da lista — tem milhares.";
+          $("playerError").classList.add("open");
+          return;
         }
-        clearTimeout(errorTimer);
-        errorTimer = setTimeout(function () {
-          if (video.readyState < 2 && playing) showError();
-        }, 18000);
+        hideError();
+        var source = sources[index];
+        attempt = {
+          token: token, index: index, sources: sources, source: source,
+          hasPlayed: false, recoveries: 0, timer: null, stallTimer: null
+        };
+        showLoading("Conectando ao canal…", sourceLabel(sources, index));
+        if (source.type === "youtube") tryYoutube(source, token);
+        else tryStream(source, token);
+      }
+
+      function nextSource(token) {
+        if (!attempt || token !== playToken) return;
+        trySource(attempt.sources, attempt.index + 1, token);
+      }
+
+      function markPlaying(token) {
+        if (!attempt || token !== playToken) return;
+        attempt.hasPlayed = true;
+        clearTimeout(attempt.timer);
+        clearTimeout(attempt.stallTimer);
+        hideLoading();
+        hideError();
+        if (playing) workedSource[playing.id] = attempt.source.url;
+      }
+
+      function armAttemptTimeout(token, ms, onTimeout) {
+        clearTimeout(attempt.timer);
+        attempt.timer = setTimeout(function () {
+          if (token !== playToken || !attempt || attempt.hasPlayed) return;
+          if (onTimeout) onTimeout();
+          else nextSource(token);
+        }, ms);
       }
 
       function tryPlay() {
@@ -653,15 +1098,165 @@
         }
       }
 
-      video.addEventListener("playing", function () { hideError(); clearTimeout(errorTimer); });
-      video.addEventListener("error", function () { if (playing) showError(); });
+      function tryStream(source, token) {
+        stopYoutube();
+        video.style.display = "";
+        stopVideo();
+        var url = source.url;
+        var looksHls = /\.m3u8($|\?)/i.test(url) || !/\.(mp4|webm|ogg|mp3|aac)($|\?)/i.test(url);
+        if (looksHls && window.Hls && Hls.isSupported()) {
+          hls = new Hls({
+            enableWorker: true,
+            backBufferLength: 30,
+            manifestLoadingTimeOut: 8000,
+            manifestLoadingMaxRetry: 1,
+            levelLoadingTimeOut: 8000,
+            levelLoadingMaxRetry: 2,
+            fragLoadingTimeOut: 12000,
+            fragLoadingMaxRetry: 2
+          });
+          hls.loadSource(url);
+          hls.attachMedia(video);
+          hls.on(Hls.Events.MANIFEST_PARSED, function () {
+            if (token === playToken) tryPlay();
+          });
+          hls.on(Hls.Events.ERROR, function (ev, data) {
+            if (token !== playToken || !data || !data.fatal || !attempt) return;
+            /* transient failure after playback started: recover in place */
+            if (attempt.hasPlayed && attempt.recoveries < 3) {
+              attempt.recoveries++;
+              if (data.type === Hls.ErrorTypes.NETWORK_ERROR) { hls.startLoad(); return; }
+              if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); return; }
+            }
+            nextSource(token);
+          });
+        } else {
+          /* native HLS (Safari/iOS) or direct media file */
+          video.src = url;
+          tryPlay();
+        }
+        armAttemptTimeout(token, 10000);
+      }
 
-      $("retryBtn").addEventListener("click", function () { if (playing) startStream(playing.url); });
+      video.addEventListener("playing", function () {
+        if (attempt && attempt.source.type !== "youtube") markPlaying(attempt.token);
+      });
+      video.addEventListener("error", function () {
+        if (attempt && attempt.source.type !== "youtube" && !attempt.hasPlayed &&
+            video.getAttribute("src")) {
+          nextSource(attempt.token);
+        }
+      });
+      video.addEventListener("waiting", function () {
+        if (!attempt || !attempt.hasPlayed || attempt.source.type === "youtube") return;
+        var token = attempt.token;
+        clearTimeout(attempt.stallTimer);
+        attempt.stallTimer = setTimeout(function () {
+          if (token !== playToken || !attempt) return;
+          if (hls && attempt.recoveries < 3) {
+            attempt.recoveries++;
+            hls.startLoad();
+            attempt.stallTimer = setTimeout(function () {
+              if (token === playToken) nextSource(token);
+            }, 15000);
+          } else {
+            nextSource(token);
+          }
+        }, 15000);
+      });
+
+      /* ---- YouTube sources (official IFrame API, so errors fall through
+             to the next source instead of leaving a dead embed) ---- */
+      function youtubeId(url) {
+        var m = /(?:embed\/|watch\?v=|live\/|youtu\.be\/)([A-Za-z0-9_-]{6,})/.exec(url || "");
+        return m ? m[1] : null;
+      }
+      function loadYoutubeApi() {
+        if (window.YT && window.YT.Player) return Promise.resolve();
+        if (ytApiPromise) return ytApiPromise;
+        ytApiPromise = new Promise(function (resolve, reject) {
+          var prev = window.onYouTubeIframeAPIReady;
+          window.onYouTubeIframeAPIReady = function () {
+            if (prev) prev();
+            resolve();
+          };
+          var tag = document.createElement("script");
+          tag.src = "https://www.youtube.com/iframe_api";
+          tag.onerror = reject;
+          document.head.appendChild(tag);
+          setTimeout(reject, 12000);
+        });
+        return ytApiPromise;
+      }
+
+      function tryYoutube(source, token) {
+        stopVideo();
+        video.style.display = "none";
+        $("ytWrap").classList.add("open");
+        var id = youtubeId(source.url);
+        if (!id) { nextSource(token); return; }
+        armAttemptTimeout(token, 15000, function () {
+          /* embed loaded but autoplay was blocked: leave it for a tap
+             instead of skipping a working channel */
+          var state = ytPlayer && ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+          var data = ytPlayer && ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
+          if (data && data.video_id === id && state !== -1) {
+            hideLoading();
+            if (playing) workedSource[playing.id] = source.url;
+            if (attempt) attempt.hasPlayed = true;
+          } else {
+            nextSource(token);
+          }
+        });
+        loadYoutubeApi().then(function () {
+          if (token !== playToken) return;
+          if (ytPlayer && ytPlayer.loadVideoById) {
+            ytPlayer.loadVideoById(id);
+            return;
+          }
+          ytPlayer = new YT.Player("ytPlayer", {
+            videoId: id,
+            playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+            events: {
+              onReady: function (e) { try { e.target.playVideo(); } catch (err) {} },
+              onStateChange: function (e) {
+                if (e.data === YT.PlayerState.PLAYING && attempt &&
+                    attempt.source.type === "youtube") {
+                  markPlaying(attempt.token);
+                }
+              },
+              onError: function () {
+                if (attempt && attempt.source.type === "youtube" && !attempt.hasPlayed) {
+                  nextSource(attempt.token);
+                }
+              }
+            }
+          });
+        }).catch(function () {
+          if (token !== playToken) return;
+          /* API unreachable: plain embed still plays on tap */
+          $("ytWrap").innerHTML =
+            '<iframe src="https://www.youtube-nocookie.com/embed/' + id +
+            '?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+          hideLoading();
+          if (attempt) attempt.hasPlayed = true;
+        });
+      }
+
+      $("retryBtn").addEventListener("click", function () {
+        if (!playing) return;
+        playToken++;
+        hideError();
+        trySource(orderedSources(playing), 0, playToken);
+      });
       $("closePlayerBtn").addEventListener("click", closePlayer);
       $("globeBtn").addEventListener("click", closePlayer);
       function closePlayer() {
         playing = null;
+        playToken++;
+        attempt = null;
         stopStream();
+        video.style.display = "";
         hideError();
         $("playerWrap").classList.remove("open");
         $("stage").classList.remove("playing");
@@ -684,20 +1279,30 @@
         if (view === "favorites") renderCountries();
         else renderFavorites();
       });
+      $("randomBtn").addEventListener("click", openRandomChannel);
       $("searchBtn").addEventListener("click", function () {
         searchOpen = !searchOpen;
         toolsEl.classList.toggle("show", searchOpen);
-        searchInput.placeholder = view === "countries" ? "Buscar país…" : "Buscar canal…";
-        if (view === "channels") {
+        searchInput.placeholder = view === "countries" ? "Buscar país ou canal…" : "Buscar canal…";
+        if (view !== "countries" && view !== "favorites") {
           categorySelect.classList.toggle("show", searchOpen && categorySelect.options.length > 2);
         }
         if (searchOpen) searchInput.focus();
-        else { searchInput.value = ""; categorySelect.value = ""; refreshView(); }
+        else {
+          searchInput.value = ""; categorySelect.value = "";
+          if (view === "searchAll") renderCountries();
+          else refreshView();
+        }
       });
-      searchInput.addEventListener("input", refreshView);
+      searchInput.addEventListener("input", function () {
+        if (view === "searchAll") return; /* query already applied; back reopens search */
+        refreshView();
+      });
       categorySelect.addEventListener("change", function () { renderChannels(); });
       backBtn.addEventListener("click", function () {
         searchInput.value = "";
+        categorySelect.value = "";
+        currentCategory = null;
         renderCountries();
       });
       document.addEventListener("keydown", function (ev) {
