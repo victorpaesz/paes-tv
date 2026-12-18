@@ -473,7 +473,7 @@
       var currentCountry = null;        // {code,name,nameEn}
       var currentCategory = null;       // {slug,label}
       var channels = [];                // channels of current country/category/search
-      var favorites = [];               // session favorites (channel objects)
+      var favorites = [];               // favorites (channel objects, persisted below)
       var playing = null;               // channel object being played
       var searchOpen = false;
       var playlistCache = {};           // country code -> channels
@@ -481,7 +481,24 @@
       var countryMeta = null;           // code -> {channelCount, hasChannels}
       var allChannelsCache = null;      // global search base
       var workedSource = {};            // channel id -> source url that played (session memory)
-      var historyChannels = [];         // recently opened channels, newest first (session)
+      var historyChannels = [];         // recently opened channels, newest first (persisted below)
+      var STORE_KEY = "paes-tv:v1";
+      function loadShelf() {
+        try {
+          var raw = localStorage.getItem(STORE_KEY);
+          if (!raw) return;
+          var data = JSON.parse(raw);
+          var ok = function (c) { return c && c.id && c.name && Array.isArray(c.sources); };
+          if (Array.isArray(data.favorites)) favorites = data.favorites.filter(ok);
+          if (Array.isArray(data.recents)) historyChannels = data.recents.filter(ok).slice(0, 12);
+        } catch (e) { /* private mode / corrupt data: start empty */ }
+      }
+      function saveShelf() {
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify({ favorites: favorites, recents: historyChannels }));
+        } catch (e) { /* storage unavailable: session-only, as before */ }
+      }
+      loadShelf();
       var previousChannel = null;       // channel that was playing before the current one
       var displayedChannels = [];       // rows currently on screen (zapping context)
       var playingList = [];             // list the playing channel came from (zapping)
@@ -608,6 +625,7 @@
         historyChannels = historyChannels.filter(function (h) { return h.id !== ch.id; });
         historyChannels.unshift(ch);
         if (historyChannels.length > 12) historyChannels.length = 12;
+        saveShelf();
       }
       function setSignal(text, state) {
         var el = $("signalStatus");
@@ -974,6 +992,7 @@
         } else {
           favorites.push(ch);
         }
+        saveShelf();
         updateFavBadge();
         if (view === "favorites") renderFavorites();
         else if (view === "countries") renderShelf();
