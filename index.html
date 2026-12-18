@@ -482,6 +482,8 @@
       var allChannelsCache = null;      // global search base
       var workedSource = {};            // channel id -> source url that played (session memory)
       var historyChannels = [];         // recently opened channels, newest first (persisted below)
+      /* Same key/shape as the official site, so exporting this page over
+         it keeps the favorites/recents already saved in the browser. */
       var STORE_KEY = "paes-tv:v1";
       function loadShelf() {
         try {
@@ -724,10 +726,12 @@
       function nameKey(name) { return norm(cleanName(name)); }
       function isGeoName(name) { return /geo-?blocked/i.test(name || ""); }
 
-      function fetchWithTimeout(url, ms) {
+      function fetchWithTimeout(url, ms, opts) {
         var ctrl = ("AbortController" in window) ? new AbortController() : null;
         var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 15000) : null;
-        return fetch(url, ctrl ? { signal: ctrl.signal } : {})
+        var init = opts || {};
+        if (ctrl) init.signal = ctrl.signal;
+        return fetch(url, init)
           .then(function (r) {
             if (timer) clearTimeout(timer);
             if (!r.ok) throw new Error(r.status);
@@ -1135,6 +1139,8 @@
       var video = $("video"), hls = null;
       var playToken = 0;          // invalidates stale attempts
       var attempt = null;         // {token, index, sources, hasPlayed, timer, stallTimer, recoveries}
+      var recoveryAttempted = false;  // one automatic new-signal search per play
+      var recoveredStartIndex = -1;   // first index that came from that search
       var ytPlayer = null, ytApiPromise = null;
 
       function hideError() { $("playerError").classList.remove("open"); }
@@ -1192,6 +1198,8 @@
         $("zapPrevBtn").disabled = $("zapNextBtn").disabled = playingList.length < 2;
         setSignal("Conectando…", "connecting");
         playToken++;
+        recoveryAttempted = false;
+        recoveredStartIndex = -1;
         hideError();
         $("playerWrap").classList.add("open");
         $("stage").classList.add("playing");
@@ -1221,14 +1229,14 @@
         if (token !== playToken || !playing) return;
         clearAttemptTimers();
         if (index >= sources.length) {
-          stopStream();
-          $("errorText").textContent =
-            "Tentamos " + (sources.length > 1 ? "as " + sources.length + " fontes" : "a fonte") +
-            " desse canal e nenhuma respondeu agora. O sinal pode estar fora do ar, " +
-            "bloqueado na sua região ou exigir um endereço específico. Tenta de novo " +
-            "ou escolhe outro canal da lista — tem milhares.";
-          setSignal("Sem sinal", "error");
-          $("playerError").classList.add("open");
+          /* every known source failed (or the signal dropped mid-play):
+             search the channel bases for a new signal before giving up */
+          if (!recoveryAttempted && playing && playing.countryCode) {
+            recoveryAttempted = true;
+            recoverSignal(sources, token);
+            return;
+          }
+          showFinalError(sources);
           return;
         }
         hideError();
@@ -1238,8 +1246,11 @@
           hasPlayed: false, recoveries: 0, timer: null, stallTimer: null
         };
         var remembered = playing && workedSource[playing.id] === source.url;
-        showLoading("Conectando ao canal…",
-          remembered ? "Fonte que funcionou da última vez" : sourceLabel(sources, index));
+        var isRecovered = recoveredStartIndex > -1 && index >= recoveredStartIndex;
+        showLoading(isRecovered ? "Testando novo sinal…" : "Conectando ao canal…",
+          remembered ? "Fonte que funcionou da última vez"
+            : isRecovered ? "Fonte nova encontrada nas bases de canais · " + sourceLabel(sources, index)
+            : sourceLabel(sources, index));
         setSignal("Conectando" + (sources.length > 1 ? " · fonte " + (index + 1) + "/" + sources.length : "") + "…", "connecting");
         if (source.type === "youtube") tryYoutube(source, token);
         else tryStream(source, token);
@@ -1250,6 +1261,106 @@
         trySource(attempt.sources, attempt.index + 1, token);
       }
 
+      function showFinalError(sources) {
+        stopStream();
+        $("errorText").textContent =
+          "Tentamos " + (sources.length > 1 ? "as " + sources.length + " fontes" : "a fonte") +
+          " desse canal" +
+          (recoveryAttempted
+            ? " e buscamos um sinal novo nas bases de canais, mas não há fonte pública " +
+              "jogável dele agora. "
+            : " e nenhuma respondeu agora. ") +
+          "O sinal pode estar fora do ar, bloqueado na sua região ou exigir um " +
+          "endereço específico. Tenta de novo daqui a pouco ou escolhe outro canal " +
+          "da lista — tem milhares.";
+        setSignal("Sem sinal", "error");
+        $("playerError").classList.add("open");
+      }
+
+      /* Name key for matching the same channel across bases: quality tags
+         and the country name differ between them ("ESPN" in the curated
+         base vs "ESPN (Brazil) HD" in IPTV-org), so both are dropped.
+         Numbers stay, so ESPN never matches ESPN 3. */
+      function matchKey(name, country) {
+        var drop = { hd: 1, sd: 1, fhd: 1, uhd: 1, "4k": 1, fullhd: 1 };
+        if (country) {
+          norm(country.name).split(" ").forEach(function (t) { drop[t] = 1; });
+          norm(country.nameEn).split(" ").forEach(function (t) { drop[t] = 1; });
+        }
+        /* digits kept (unlike nameKey): ESPN must not match ESPN 3 */
+        var key = cleanName(name).toLowerCase().normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ");
+        return key.split(" ")
+          .filter(function (t) { return t && !drop[t]; }).join(" ");
+      }
+
+      /* Automatic new-signal search: re-fetch the curated base of the
+         channel's country bypassing cache (a fixed signal may have been
+         published since the list loaded) and the IPTV-org playlist of
+         the same country, then try same-name sources not tried yet. */
+      function recoverSignal(triedSources, token) {
+        var ch = playing;
+        var cc = (ch.countryCode || "").toLowerCase();
+        var country = COUNTRIES.filter(function (c) { return c.code === ch.countryCode; })[0] || null;
+        var target = matchKey(ch.name, country);
+        stopStream();
+        hideError();
+        showLoading("Sinal caiu — buscando novo sinal…",
+          "Procurando fontes novas de " + ch.name + " nas bases de canais…");
+        setSignal("Buscando novo sinal…", "connecting");
+        var bust = "?fresh=" + Date.now();
+        var curatedP = settle(fetchWithTimeout(
+          DATA_ROOT + "countries/" + cc + ".json" + bust, 15000, { cache: "no-store" })
+          .then(function (r) { return r.json(); }));
+        var iptvP = settle(fetchWithTimeout(
+          IPTV_ROOT + cc + ".m3u" + bust, 15000, { cache: "no-store" })
+          .then(function (r) { return r.text(); }));
+        Promise.all([curatedP, iptvP]).then(function (res) {
+          if (token !== playToken || playing !== ch) return;
+          var tried = {};
+          triedSources.forEach(function (s) { tried[s.url] = 1; });
+          var fresh = [], upgraded = [];
+          function collect(source) {
+            if (!source || !source.url || tried[source.url]) return;
+            tried[source.url] = 1;
+            fresh.push(source);
+          }
+          /* 1) curated base, freshly fetched: new streams/YouTube first */
+          if (res[0].ok && Array.isArray(res[0].value)) {
+            res[0].value.forEach(function (entry) {
+              if (matchKey(entry.name, country) !== target) return;
+              var src = entry.sources || {};
+              (src.streams || []).forEach(function (u) { collect({ type: "hls", url: u }); });
+              (src.youtube || []).forEach(function (u) { collect({ type: "youtube", url: u }); });
+            });
+          }
+          /* 2) IPTV-org playlist: same-name HTTPS sources; plain HTTP is
+                blocked as mixed content, so it only enters as an HTTPS
+                upgrade attempt when nothing better turned up */
+          if (res[1].ok) {
+            parseM3u(res[1].value).forEach(function (e) {
+              if (matchKey(e.name, country) !== target) return;
+              if (/^https:\/\//i.test(e.url)) collect({ type: "hls", url: e.url });
+              else if (/^http:\/\//i.test(e.url)) {
+                var up = e.url.replace(/^http:/i, "https:");
+                if (!tried[up]) { tried[up] = 1; upgraded.push({ type: "hls", url: up }); }
+              }
+            });
+          }
+          if (!fresh.length) fresh = upgraded.slice(0, 2);
+          fresh = fresh.slice(0, 6);
+          if (!fresh.length) { showFinalError(triedSources); return; }
+          /* keep the new sources on the channel: retry, favorites and
+             recents (same object) reuse them, and whichever plays is
+             remembered in workedSource and tried first next time */
+          ch.sources = dedupeSources((ch.sources || []).concat(fresh));
+          recoveredStartIndex = triedSources.length;
+          trySource(triedSources.concat(fresh), triedSources.length, token);
+        }).catch(function () {
+          if (token === playToken && playing === ch) showFinalError(triedSources);
+        });
+      }
+
       function markPlaying(token) {
         if (!attempt || token !== playToken) return;
         attempt.hasPlayed = true;
@@ -1257,7 +1368,15 @@
         clearTimeout(attempt.stallTimer);
         hideLoading();
         hideError();
-        if (playing) workedSource[playing.id] = attempt.source.url;
+        if (playing) {
+          workedSource[playing.id] = attempt.source.url;
+          /* the source that works (recovered or not) goes first on the
+             channel itself, so retry/favorites/recents start from it */
+          playing.sources = dedupeSources([attempt.source].concat(playing.sources || []));
+          /* persist it too: a favorite/recent channel keeps the working
+             (possibly recovered) source first on the next visit */
+          saveShelf();
+        }
         var quality = attempt.quality ||
           (attempt.source.type !== "youtube" && video.videoHeight ? video.videoHeight + "p" : "");
         setSignal(attempt.source.type === "youtube"
@@ -1446,6 +1565,8 @@
       $("retryBtn").addEventListener("click", function () {
         if (!playing) return;
         playToken++;
+        recoveryAttempted = false;
+        recoveredStartIndex = -1;
         hideError();
         trySource(orderedSources(playing), 0, playToken);
       });
